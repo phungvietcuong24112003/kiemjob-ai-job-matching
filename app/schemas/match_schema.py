@@ -211,3 +211,38 @@ class IndustrySearchResponse(BaseModel):
     total_evaluated: int
     total_matched: int
     results: List[IndustrySearchResultItem] = Field(default_factory=list)
+
+
+# ============================================================
+# AI Chat Search Query Parser Schemas
+# ============================================================
+
+
+class SkillGroup(BaseModel):
+    operator: Literal["AND", "OR"] = "AND"
+    skills: List[str] = Field(default_factory=list)
+
+
+class QueryParseRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=1000)
+
+
+class QueryParseResponse(BaseModel):
+    intent: Literal["SEARCH_CANDIDATES", "CLARIFY_NEEDED"] = "SEARCH_CANDIDATES"
+    industry: Optional[str] = None
+    job_title: Optional[str] = None
+    extracted_role_phrases: List[str] = Field(default_factory=list)
+    required_skill_groups: List[SkillGroup] = Field(default_factory=list)
+    preferred_skills: List[str] = Field(default_factory=list)
+    optional_skills: List[str] = Field(default_factory=list)
+    candidate_location: Optional[str] = None
+    work_location: Optional[str] = None
+    location: Optional[str] = None
+    min_years: Optional[float] = None
+    education_level: Optional[str] = None
+    requested_count: Optional[int] = None
+    required_conditions: List[str] = Field(default_factory=list)
+    preferred_conditions: List[str] = Field(default_factory=list)
+    needs_clarification: bool = False
+    clarification_message: Optional[str] = None
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)

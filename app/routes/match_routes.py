@@ -12,14 +12,21 @@ from app.schemas.match_schema import (
     IndustrySearchResultItem,
     MatchRequest,
     MatchResponse,
+    QueryParseRequest,
+    QueryParseResponse,
 )
 from app.services.industry_matcher import IndustryMatcher
+from app.services.query_parser import QueryParser
 from app.services.scoring_engine import ScoringEngine
 
 router = APIRouter(prefix=settings.API_V1_STR, tags=["CV-Job Matching"])
 
 _scoring_engine = ScoringEngine()
 _industry_matcher = IndustryMatcher()
+_query_parser = QueryParser(
+    industry_matcher=_industry_matcher,
+    skill_extractor=_scoring_engine.skill_extractor,
+)
 
 
 @router.post("/match", response_model=MatchResponse, dependencies=[Depends(verify_internal_secret)])
@@ -163,3 +170,15 @@ def search_cvs_by_industry(request: IndustrySearchRequest) -> IndustrySearchResp
         total_matched=len(matched_results),
         results=matched_results,
     )
+
+
+@router.post(
+    "/search/parse-query",
+    response_model=QueryParseResponse,
+    dependencies=[Depends(verify_internal_secret)],
+)
+def parse_search_query(request: QueryParseRequest) -> QueryParseResponse:
+    """
+    Phân tích câu chat tìm kiếm ứng viên bằng ngôn ngữ tự nhiên thành JSON tiêu chí có cấu trúc.
+    """
+    return _query_parser.parse(request.query)
