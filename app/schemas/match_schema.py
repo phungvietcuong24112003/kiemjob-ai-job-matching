@@ -131,3 +131,83 @@ class MatchResponse(BaseModel):
 
     analysis_summary: str = ""
     algorithm_version: str = "v1.1-nlp-explain"
+
+
+# ============================================================
+# Multi-Industry CV Classification & Recruiter Search Schemas
+# ============================================================
+
+
+class IndustryInfo(BaseModel):
+    id: str
+    name: str
+    aliases: List[str] = Field(default_factory=list)
+
+
+class IndustryClassifyRequest(BaseModel):
+    cv_id: Optional[int] = None
+    raw_text: str = ""
+    summary: Optional[str] = None
+    parsed_profile: Optional[ParsedCvProfile] = None
+    top_k: int = Field(default=3, ge=1, le=14)
+    include_embedding: bool = True
+
+
+class IndustryScoreItem(BaseModel):
+    industry_id: str
+    industry_name: str
+    overall_score: int = Field(..., ge=0, le=100)
+    semantic_score: int = Field(..., ge=0, le=100)
+    skill_score: int = Field(..., ge=0, le=100)
+    title_score: int = Field(..., ge=0, le=100)
+    experience_context_score: int = Field(..., ge=0, le=100)
+    matched_skills: List[str] = Field(default_factory=list)
+    matched_titles: List[str] = Field(default_factory=list)
+    match_level: str
+    reason: str
+    is_match: bool
+
+
+class IndustryClassifyResponse(BaseModel):
+    cv_id: Optional[int] = None
+    primary_industry: Optional[str] = None
+    industries: List[IndustryScoreItem] = Field(default_factory=list)
+    embedding: Optional[List[float]] = None
+
+
+class CandidateSearchInput(BaseModel):
+    cv_id: int
+    raw_text: str = ""
+    summary: Optional[str] = None
+    parsed_profile: Optional[ParsedCvProfile] = None
+    embedding: Optional[List[float]] = None
+
+
+class IndustrySearchRequest(BaseModel):
+    industry: str = Field(..., min_length=1)
+    candidates: List[CandidateSearchInput] = Field(default_factory=list)
+    threshold: int = Field(default=35, ge=0, le=100)
+
+
+class IndustrySearchResultItem(BaseModel):
+    cv_id: int
+    industry_id: str
+    industry_name: str
+    overall_score: int = Field(..., ge=0, le=100)
+    semantic_score: int = Field(..., ge=0, le=100)
+    skill_score: int = Field(..., ge=0, le=100)
+    title_score: int = Field(..., ge=0, le=100)
+    experience_context_score: int = Field(..., ge=0, le=100)
+    matched_skills: List[str] = Field(default_factory=list)
+    matched_titles: List[str] = Field(default_factory=list)
+    match_level: str
+    reason: str
+
+
+class IndustrySearchResponse(BaseModel):
+    industry: str
+    resolved_industry: Optional[str] = None
+    threshold: int
+    total_evaluated: int
+    total_matched: int
+    results: List[IndustrySearchResultItem] = Field(default_factory=list)
