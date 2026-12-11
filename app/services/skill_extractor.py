@@ -26,13 +26,21 @@ _PREFERRED_HEADER_RE = re.compile(
 
 _SUPPLEMENTARY_CUSTOM_KEYWORDS = (
     "giao tiếp", "teamwork", "làm việc nhóm", "thuyết trình", "đàm phán",
-    "quản lý thời gian", "chịu áp lực", "giải quyết vấn đề", "tin học văn phòng",
-    "tiếng anh", "tiếng nhật", "tiếng trung", "tiếng hàn", "ngoại ngữ", "agile", "scrum"
+    "quản lý thời gian", "chịu áp lực", "giải quyết vấn đề", "tư duy phản biện",
+    "tin học văn phòng", "tiếng anh", "tiếng nhật", "tiếng trung", "tiếng hàn",
+    "tiếng pháp", "tiếng đức", "ngoại ngữ", "jlpt", "hsk", "topik", "toefl", "vstep",
+    "bằng lái xe", "an toàn lao động", "agile", "scrum"
 )
 _TOOLS_CUSTOM_KEYWORDS = (
-    "misa", "sap", "erp", "crm", "spss", "stata", "power bi", "tableau",
-    "figma", "canva", "photoshop", "illustrator", "autocad", "solidworks",
-    "excel", "word", "powerpoint", "google analytics", "jira", "notion"
+    "misa", "fast", "bravo", "amis", "sap", "erp", "odoo", "crm", "hubspot", "salesforce",
+    "spss", "stata", "power bi", "tableau", "figma", "canva", "photoshop", "illustrator",
+    "indesign", "coreldraw", "premiere", "after effects", "capcut", "davinci", "blender",
+    "autocad", "revit", "sketchup", "solidworks", "3ds max", "etabs", "sap2000", "ms project",
+    "excel", "word", "powerpoint", "google sheets", "google analytics", "jira", "notion",
+    "hris", "hrm", "1office", "base.vn", "ecus", "vnaccs", "wms", "tms"
+)
+_TOOLS_INDICATOR_RE = re.compile(
+    r"(?i)\b(phần\s*mềm|công\s*cụ|hệ\s*thống\s*quản\s*lý|software|tools?)\b"
 )
 
 
@@ -135,7 +143,7 @@ class SkillExtractor:
             return self.skill_to_category[norm]
         if any(kw in norm for kw in _SUPPLEMENTARY_CUSTOM_KEYWORDS):
             return "supplementary_skills"
-        if any(kw in norm for kw in _TOOLS_CUSTOM_KEYWORDS):
+        if any(kw in norm for kw in _TOOLS_CUSTOM_KEYWORDS) or _TOOLS_INDICATOR_RE.search(norm):
             return "tools_and_tech"
         return "core_skills"
 

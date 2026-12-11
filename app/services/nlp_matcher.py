@@ -75,14 +75,12 @@ class NlpMatcher:
         sim_exp_raw = cls.compute_cosine(cv_exp_proj, jd_body)
 
         # 2. Chức danh & mục tiêu/tóm tắt CV vs Tiêu đề & mô tả JD
-        cv_role_text = "\n".join(
-            part
-            for part in [
-                cv_sections.get("header", ""),
-                cv_sections.get("objective", ""),
-            ]
-            if part
-        ).strip()
+        objective_text = cv_sections.get("objective", "").strip()
+        role_parts = [cv_sections.get("header", ""), objective_text]
+        if len(objective_text) < 20:
+            role_parts.append(cv_sections.get("experience", "")[:400])
+            role_parts.append(cv_sections.get("skills", "")[:200])
+        cv_role_text = "\n".join(part for part in role_parts if part).strip()
         if len(cv_role_text) < 20:
             cv_role_text = cv_full_text[:600]
 

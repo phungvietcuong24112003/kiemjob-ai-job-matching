@@ -123,3 +123,66 @@ def test_vietnamese_freetext_and_custom_category_and_preferred_section():
     )
     assert len(res.explicit_required_skills) == 1
     assert res.explicit_required_skills[0].evidence_status in ("evidenced", "unclear_evidence")
+
+
+def test_multidomain_sales_title_category_and_supplementary_evidence():
+    engine = ScoringEngine()
+    cv_text = (
+        "Trần Thị B - Sales Executive\n"
+        "Kỹ năng:\n"
+        "- TOEIC 750, giao tiếp tốt, đàm phán hợp đồng B2B.\n"
+        "Kinh nghiệm làm việc:\n"
+        "- 2 năm kinh nghiệm phát triển thị trường, tư vấn bán hàng B2B và chăm sóc khách hàng doanh nghiệp.\n"
+    )
+    req = MatchRequest(
+        cv=CvInput(raw_text=cv_text),
+        job=JobInput(
+            title="Tuyển gấp Nhân viên Kinh doanh B2B",
+            category="Kinh doanh",
+            specializations=["B2B", "Sales"],
+            requirements="Yêu cầu kỹ năng giao tiếp tốt, đàm phán, TOEIC 650+.",
+        ),
+    )
+    res = engine.evaluate(req)
+    assert res.job_relevance_score >= 70
+    assert res.supplementary_skill_score == 100
+    supp_items = [i for i in res.matched_skills if i.category == "supplementary_skills"]
+    assert all(i.evidence_status == "evidenced" for i in supp_items)
+
+
+def test_multidomain_design_and_custom_tools_category():
+    extractor = SkillExtractor()
+    assert extractor.get_category("Premiere Pro") == "tools_and_tech"
+    assert extractor.get_category("Revit") == "tools_and_tech"
+    assert extractor.get_category("Phần mềm kế toán nội bộ XYZ") == "tools_and_tech"
+
+    engine = ScoringEngine(extractor)
+    weights = engine.resolve_domain_weights("Graphic Designer", "Thiết kế")
+    assert weights["technology"] == 0.20
+
+    cv_text = (
+        "Lê Văn C - Graphic Designer\n"
+        "Kinh nghiệm làm việc:\n"
+        "- 2 năm thiết kế ấn phẩm truyền thông bằng Photoshop, Illustrator, Figma và dựng video Premiere Pro.\n"
+    )
+    req = MatchRequest(
+        cv=CvInput(raw_text=cv_text),
+        job=JobInput(
+            title="Thiết kế đồ họa (Graphic Designer)",
+            category="Thiết kế",
+            requirements="Thành thạo Photoshop, Illustrator, Figma, Premiere.",
+        ),
+    )
+    res = engine.evaluate(req)
+    assert res.technology_score == 100
+    assert res.job_relevance_score >= 70
+    assert res.overall_score >= 75
+
+
+def test_title_noise_tokens_filtered():
+    ratio = ScoringEngine.compute_title_match_ratio(
+        job_title="Tuyển gấp Senior Java Developer (Remote)",
+        cv_sections={"header": "Nguyễn Văn A - Java Developer"},
+        cv_full_text="Nguyễn Văn A - Java Developer",
+    )
+    assert ratio == 1.0

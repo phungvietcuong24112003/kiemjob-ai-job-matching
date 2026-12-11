@@ -38,6 +38,35 @@ class ScoringEngine:
         "supplementary_skill": 0.05,
     }
 
+    DOMAIN_WEIGHT_PROFILES: Dict[str, Dict[str, float]] = {
+        "tools_heavy": {
+            "skill": 0.25,
+            "experience": 0.25,
+            "job_relevance": 0.15,
+            "technology": 0.20,
+            "education": 0.10,
+            "supplementary_skill": 0.05,
+        },
+        "people_lang_heavy": {
+            "skill": 0.30,
+            "experience": 0.25,
+            "job_relevance": 0.15,
+            "technology": 0.05,
+            "education": 0.10,
+            "supplementary_skill": 0.15,
+        },
+    }
+
+    _TOOLS_HEAVY_RE = re.compile(
+        r"(?i)\b(thiết\s*kế|design|designer|đồ\s*họa|graphic|ui/ux|dựng\s*phim|video\s*editor|"
+        r"kiến\s*trúc|architect|nội\s*thất|interior|kế\s*toán|accounting|accountant|kiểm\s*toán|audit)\b"
+    )
+    _PEOPLE_LANG_HEAVY_RE = re.compile(
+        r"(?i)\b(sales|kinh\s*doanh|bán\s*hàng|business\s*development|chăm\s*sóc\s*khách\s*hàng|cskh|customer\s*service|"
+        r"nhân\s*sự|hr|tuyển\s*dụng|recruiter|biên\s*dịch|phiên\s*dịch|translator|interpreter|"
+        r"xuất\s*nhập\s*khẩu|logistics|tư\s*vấn|trợ\s*lý|assistant|pr|truyền\s*thông)\b"
+    )
+
     STATUS_COEF: Dict[str, float] = {
         "evidenced": 1.0,
         "unclear_evidence": 0.5,
@@ -87,11 +116,74 @@ class ScoringEngine:
     _TITLE_SYNONYMS: Dict[str, List[str]] = {
         "developer": ["engineer", "lập trình viên", "programmer", "dev"],
         "engineer": ["developer", "kỹ sư", "lập trình viên"],
-        "business": ["nghiệp vụ"],
+        "business": ["nghiệp vụ", "kinh doanh"],
         "analyst": ["phân tích", "chuyên viên phân tích"],
-        "accountant": ["kế toán"],
+        "accountant": ["kế toán", "kế toán viên"],
+        "kế": ["accountant", "accounting"],
+        "toán": ["accountant", "accounting"],
         "tester": ["qa", "qc", "kiểm thử"],
+        "sales": ["kinh doanh", "bán hàng", "tư vấn bán hàng", "business development", "bd", "account executive"],
+        "kinh": ["sales", "business", "business development"],
+        "doanh": ["sales", "business", "business development"],
+        "marketing": ["truyền thông", "digital marketing", "content", "social media"],
+        "hr": ["nhân sự", "tuyển dụng", "recruiter", "talent acquisition", "c&b", "hành chính"],
+        "nhân": ["hr", "recruiter"],
+        "sự": ["hr", "human resources"],
+        "tuyển": ["recruiter", "recruitment", "hr", "talent acquisition"],
+        "dụng": ["recruiter", "recruitment", "hr"],
+        "designer": ["thiết kế", "đồ họa", "graphic", "ui/ux"],
+        "thiết": ["designer", "design"],
+        "kế": ["designer", "design", "accountant"],
+        "đồ": ["graphic"],
+        "họa": ["graphic"],
+        "logistics": ["xuất nhập khẩu", "xnk", "supply chain", "kho vận", "thu mua"],
+        "xuất": ["import", "export", "logistics"],
+        "nhập": ["import", "export", "logistics"],
+        "khẩu": ["import", "export", "logistics"],
+        "admin": ["hành chính", "văn phòng", "thư ký", "trợ lý"],
+        "assistant": ["trợ lý", "thư ký", "admin"],
+        "teacher": ["giáo viên", "giảng viên", "trợ giảng", "tutor"],
+        "nurse": ["điều dưỡng", "y tá"],
+        "pharmacist": ["dược sĩ"],
+        "architect": ["kiến trúc sư"],
     }
+
+    _TITLE_NOISE_TOKENS = {
+        "tuyển", "gấp", "cần", "tìm", "nhân", "viên", "chuyên", "trưởng", "phó", "phòng",
+        "senior", "junior", "middle", "fresher", "intern", "thực", "tập", "sinh",
+        "part", "full", "time", "remote", "hybrid", "onsite", "nam", "nữ", "lương", "cao",
+    }
+
+    @classmethod
+    def resolve_domain_weights(cls, job_title: str, job_category: Optional[str] = None) -> Dict[str, float]:
+        signal = f"{job_category or ''} {job_title or ''}".strip()
+        if cls._TOOLS_HEAVY_RE.search(signal):
+            return cls.DOMAIN_WEIGHT_PROFILES["tools_heavy"]
+        if cls._PEOPLE_LANG_HEAVY_RE.search(signal):
+            return cls.DOMAIN_WEIGHT_PROFILES["people_lang_heavy"]
+        return cls.WEIGHTS
+
+    @classmethod
+    def compute_domain_match_ratio(
+        cls,
+        job_category: Optional[str],
+        specializations: List[str],
+        cv_full_text: str,
+    ) -> Optional[float]:
+        terms = [t.strip() for t in ([job_category] if job_category else []) + list(specializations or []) if t and t.strip()]
+        if not terms:
+            return None
+        cv_low = TextProcessor.normalize_unicode(cv_full_text).lower()
+        hits = 0
+        for term in terms:
+            norm_term = TextProcessor.normalize_unicode(term).lower().strip()
+            tokens = [tok for tok in re.split(r"[\s,/\-|()]+", norm_term) if len(tok) >= 2]
+            candidates = [norm_term]
+            for tok in tokens:
+                candidates.extend(cls._TITLE_SYNONYMS.get(tok, []))
+            if any(re.search(rf"(?<![a-z0-9à-ỹ]){re.escape(c)}(?![a-z0-9à-ỹ])", cv_low) for c in candidates):
+                hits += 1
+        return round(hits / len(terms), 2)
 
     @classmethod
     def compute_title_match_ratio(
@@ -104,14 +196,16 @@ class ScoringEngine:
         if not job_title or not job_title.strip():
             return 0.5
         jt_low = TextProcessor.normalize_unicode(job_title).lower().strip()
-        jt_tokens = [t for t in re.split(r"[\s,/\-|()]+", jt_low) if len(t) >= 2]
+        raw_tokens = [t for t in re.split(r"[\s,/\-|()]+", jt_low) if len(t) >= 2]
+        core_tokens = [t for t in raw_tokens if t not in cls._TITLE_NOISE_TOKENS]
+        jt_tokens = core_tokens if core_tokens else raw_tokens
 
         search_space = "\n".join(
             [
                 cv_sections.get("header", ""),
                 cv_sections.get("objective", ""),
                 " ".join(parsed_titles or []),
-                cv_full_text[:500],
+                cv_full_text[:600],
             ]
         ).lower()
 
@@ -239,26 +333,32 @@ class ScoringEngine:
             jd_text=jd_combined,
         )
 
-        # 5. Mức độ phù hợp công việc (Title match 60% + TF-IDF role 40%)
+        # 5. Mức độ phù hợp công việc (Title match + TF-IDF role + Category/Specializations nếu có)
         parsed_titles = request.cv.parsed_profile.job_titles if request.cv.parsed_profile else []
         title_ratio = self.compute_title_match_ratio(jd_title, cv_sections, cv_raw, parsed_titles)
-        job_relevance_score = max(
-            0, min(100, int(round(0.60 * (title_ratio * 100.0) + 0.40 * tfidf_res.sim_role_score)))
+        domain_ratio = self.compute_domain_match_ratio(
+            request.job.category, request.job.specializations, cv_raw
         )
+        if domain_ratio is not None:
+            raw_rel = 0.50 * (title_ratio * 100.0) + 0.30 * tfidf_res.sim_role_score + 0.20 * (domain_ratio * 100.0)
+        else:
+            raw_rel = 0.60 * (title_ratio * 100.0) + 0.40 * tfidf_res.sim_role_score
+        job_relevance_score = max(0, min(100, int(round(raw_rel))))
 
-        # 6. Chuẩn hóa trọng số động (Dynamic Weight Normalization)
+        # 6. Chuẩn hóa trọng số động theo nhóm ngành (Domain-Adaptive + Dynamic Weight Normalization)
+        weights = self.resolve_domain_weights(jd_title, request.job.category)
         active_scores: List[Tuple[float, int]] = [
-            (self.WEIGHTS["experience"], exp_out.score),
-            (self.WEIGHTS["job_relevance"], job_relevance_score),
+            (weights["experience"], exp_out.score),
+            (weights["job_relevance"], job_relevance_score),
         ]
         if skill_score is not None:
-            active_scores.append((self.WEIGHTS["skill"], skill_score))
+            active_scores.append((weights["skill"], skill_score))
         if technology_score is not None:
-            active_scores.append((self.WEIGHTS["technology"], technology_score))
+            active_scores.append((weights["technology"], technology_score))
         if edu_out.score is not None:
-            active_scores.append((self.WEIGHTS["education"], edu_out.score))
+            active_scores.append((weights["education"], edu_out.score))
         if supplementary_skill_score is not None:
-            active_scores.append((self.WEIGHTS["supplementary_skill"], supplementary_skill_score))
+            active_scores.append((weights["supplementary_skill"], supplementary_skill_score))
 
         total_weight = sum(w for w, _ in active_scores)
         overall_score = int(round(sum(w * s for w, s in active_scores) / total_weight)) if total_weight > 0 else 0

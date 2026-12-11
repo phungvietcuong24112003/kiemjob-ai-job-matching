@@ -73,7 +73,39 @@
     "kê khai thuế": "kế toán thuế",
     "tiếng anh giao tiếp": "tiếng anh",
     "english": "tiếng anh",
-    "làm việc nhóm": "teamwork"
+    "japanese": "tiếng nhật",
+    "chinese": "tiếng trung",
+    "korean": "tiếng hàn",
+    "french": "tiếng pháp",
+    "german": "tiếng đức",
+    "n1": "jlpt",
+    "n2": "jlpt",
+    "n3": "jlpt",
+    "n4": "jlpt",
+    "n5": "jlpt",
+    "hsk 4": "hsk",
+    "hsk 5": "hsk",
+    "hsk 6": "hsk",
+    "google sheet": "google sheets",
+    "ms excel": "excel",
+    "ms word": "word",
+    "ms powerpoint": "powerpoint",
+    "power point": "powerpoint",
+    "adobe photoshop": "photoshop",
+    "adobe illustrator": "illustrator",
+    "adobe premiere": "premiere",
+    "premiere pro": "premiere",
+    "adobe after effects": "after effects",
+    "auto cad": "autocad",
+    "làm việc nhóm": "teamwork",
+    "communication": "giao tiếp",
+    "kỹ năng giao tiếp": "giao tiếp",
+    "negotiation": "đàm phán",
+    "presentation": "thuyết trình",
+    "leadership": "lãnh đạo",
+    "time management": "quản lý thời gian",
+    "problem solving": "giải quyết vấn đề",
+    "critical thinking": "tư duy phản biện"
   },
   "taxonomy": {
     "core_skills": {
@@ -122,17 +154,24 @@
         "ubuntu", "git", "bitbucket", "kafka", "rabbitmq", "prometheus", "grafana"
       ],
       "tools_software": [
-        "postman", "jmeter", "jira", "confluence", "trello", "figma", "photoshop",
-        "illustrator", "vite", "webpack", "maven", "gradle", "misa", "fast",
-        "bravo", "excel", "power bi", "tableau", "crm", "hubspot"
+        "postman", "jmeter", "jira", "confluence", "trello", "notion", "figma", "canva",
+        "photoshop", "illustrator", "indesign", "coreldraw", "premiere", "after effects",
+        "capcut", "davinci", "blender", "autocad", "revit", "sketchup", "solidworks",
+        "3ds max", "etabs", "sap2000", "ms project", "vite", "webpack", "maven", "gradle",
+        "misa", "fast", "bravo", "amis", "sap", "erp", "odoo", "excel", "word",
+        "powerpoint", "google sheets", "google analytics", "power bi", "tableau",
+        "spss", "stata", "crm", "hubspot", "salesforce", "hris", "hrm", "1office",
+        "base.vn", "ecus", "vnaccs", "wms", "tms"
       ]
     },
     "supplementary_skills": {
       "languages_and_soft": [
-        "tiếng anh", "ielts", "toeic", "tiếng nhật", "tiếng trung", "tiếng hàn",
+        "tiếng anh", "ielts", "toeic", "toefl", "vstep", "tiếng nhật", "jlpt",
+        "tiếng trung", "hsk", "tiếng hàn", "topik", "tiếng pháp", "tiếng đức",
         "giao tiếp", "teamwork", "giải quyết vấn đề", "tư duy phản biện",
         "quản lý thời gian", "thuyết trình", "đàm phán", "lãnh đạo",
-        "chịu áp lực", "agile", "scrum", "kanban"
+        "chịu áp lực", "bằng lái xe", "an toàn lao động",
+        "agile", "scrum", "kanban"
       ]
     }
   },

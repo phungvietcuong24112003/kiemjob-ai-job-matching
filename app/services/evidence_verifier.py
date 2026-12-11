@@ -22,6 +22,11 @@ class EvidenceVerifier:
         r"developed|built|using|used|experience|project|projects|implemented|deployed|"
         r"designed|managed|worked|created|năm|years?|tháng|months?)\b"
     )
+    _SUPPLEMENTARY_CONTEXT_RE = re.compile(
+        r"(?i)(?:\b(tốt|khá|giỏi|xuất\s*sắc|thành\s*thạo|lưu\s*loát|cơ\s*bản|trung\s*cấp|cao\s*cấp|"
+        r"chứng\s*chỉ|bằng|hạng|điểm|band|level|fluent|proficient|good|strong|native|intermediate|advanced|"
+        r"ielts|toeic|toefl|vstep|jlpt|hsk|topik|n[1-5]|b[1-2]|c[1-2])\b|\b\d+(?:\.\d+)?\b)"
+    )
 
     def __init__(self, skill_extractor: SkillExtractor):
         self.skill_extractor = skill_extractor
@@ -47,6 +52,8 @@ class EvidenceVerifier:
         original_sentences: List[str],
         cv_lower_text: str,
         exp_proj_sentences: Optional[List[str]] = None,
+        category: Optional[str] = None,
+        cert_sentences: Optional[List[str]] = None,
     ) -> Tuple[Optional[str], Optional[str], bool]:
         """
         Tìm câu nguyên văn trong CV chứng minh kỹ năng `skill_name`.
@@ -62,6 +69,7 @@ class EvidenceVerifier:
 
         is_short = norm in self.skill_extractor.short_ambiguous
         exp_proj_set = {s.strip() for s in (exp_proj_sentences or [])}
+        cert_set = {s.strip() for s in (cert_sentences or [])}
 
         # 1. Ưu tiên tìm câu vừa khớp chính xác vừa có ngữ cảnh sử dụng / nằm trong experience/projects
         first_exact_sent: Optional[str] = None
@@ -82,6 +90,8 @@ class EvidenceVerifier:
                 if first_exact_sent is None:
                     first_exact_sent = sent
                 has_ctx = (sent.strip() in exp_proj_set) or bool(self._USAGE_CONTEXT_RE.search(sent))
+                if not has_ctx and category == "supplementary_skills":
+                    has_ctx = (sent.strip() in cert_set) or bool(self._SUPPLEMENTARY_CONTEXT_RE.search(sent))
                 if has_ctx:
                     return sent, "direct_quote", True
 
@@ -126,11 +136,14 @@ class EvidenceVerifier:
         parsed_norm_set = {self.skill_extractor.normalize_skill(s) for s in (parsed_profile_skills or []) if s}
 
         exp_proj_text = ""
+        cert_text = ""
         if cv_sections:
             exp_proj_text = "\n".join(
                 p for p in [cv_sections.get("experience", ""), cv_sections.get("projects", "")] if p
             )
+            cert_text = cv_sections.get("certificates", "") or ""
         exp_proj_sentences = TextProcessor.split_sentences(exp_proj_text) if exp_proj_text else []
+        cert_sentences = TextProcessor.split_sentences(cert_text) if cert_text else []
 
         results: List[SkillMatchItem] = []
         evidences: List[EvidenceItem] = []
@@ -153,7 +166,12 @@ class EvidenceVerifier:
                 continue
 
             quote, ev_type, has_usage_ctx = self.find_evidence_for_skill(
-                req.name, original_sentences, cv_lower, exp_proj_sentences
+                req.name,
+                original_sentences,
+                cv_lower,
+                exp_proj_sentences,
+                category=req.category,
+                cert_sentences=cert_sentences,
             )
 
             if quote and ev_type == "direct_quote" and has_usage_ctx:
